@@ -374,7 +374,8 @@ impl Tool {
     pub fn of(target: &str, folder: bool) -> Option<(Tool, String)> {
         let low = target.to_lowercase();
         if low.starts_with("ms-settings:") {
-            return Some((Tool::Settings, target.to_owned()));
+            // A notification may have written it. After a space or a quote the program would take the rest for options of its own.
+            return (!target.contains(|c: char| c.is_whitespace() || c == '"')).then(|| (Tool::Settings, target.to_owned()));
         }
         match low.rsplit('\\').next() {
             Some("taskmgr.exe") => Some((Tool::TaskManager, String::new())),
@@ -1563,6 +1564,14 @@ mod tests {
         for other in ["https://example.org/explorer.exe?", "ms-settings-connectabledevices:devicediscovery", r"C:\a.txt", "ms-gamebar:"] {
             assert_eq!(Tool::of(other, false), None, "{other}");
         }
+    }
+    #[test]
+    fn an_address_brings_no_options_along() {
+        for more in ["ms-settings:display --run=x", "ms-settings:display\" --run=x \"", "MS-SETTINGS:display\t/x", "ms-settings:\"display\""] {
+            assert_eq!(Tool::of(more, false), None, "{more}");
+        }
+        let page = "ms-settings:appsfeatures-app?Some.App_8wekyb3d8bbwe";
+        assert_eq!(Tool::of(page, false), Some((Tool::Settings, page.into())));
     }
     #[test]
     fn one_thing_is_changed_and_the_rest_stays() {
