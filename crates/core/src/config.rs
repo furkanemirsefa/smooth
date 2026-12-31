@@ -1565,6 +1565,14 @@ mod tests {
         }
     }
     #[test]
+    fn an_address_brings_no_options_along() {
+        for more in ["ms-settings:display --run=x", "ms-settings:display\" --run=x \"", "MS-SETTINGS:display\t/x", "ms-settings:\"display\""] {
+            assert_eq!(Tool::of(more, false), None, "{more}");
+        }
+        let page = "ms-settings:appsfeatures-app?Some.App_8wekyb3d8bbwe";
+        assert_eq!(Tool::of(page, false), Some((Tool::Settings, page.into())));
+    }
+    #[test]
     fn one_thing_is_changed_and_the_rest_stays() {
         let c = Config::default().with("status.date = \"full\"").unwrap();
         assert_eq!(c.status, Status { date: DateShows::Full, ..Default::default() });
